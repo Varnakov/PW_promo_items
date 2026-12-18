@@ -1,0 +1,55 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>PW | Проверка кнопок</title>
+<p class="description-items">Среднее время передачи подарка в игру составляет 30 минут. Если во время передачи подарок получит статус "Ошибка", он вернется обратно в корзину через сутки.</p>
+<input type="checkbox" class="js-item-check" checked>
+<div class="items_container"><form class="js-transfer-form"></form></div>
+<button type="button" class="js-transfer-go">Передать</button>
+<pre id="result">Проверка...</pre>
+<script>
+    const errors = [];
+    window.addEventListener('error', event => errors.push(event.message));
+    function GM_addStyle(css) {
+        const style = document.createElement('style');
+        style.textContent = css;
+        document.head.append(style);
+    }
+    const form = document.querySelector('form');
+    form.innerHTML = '<input type="checkbox">'.repeat(8);
+    form.onsubmit = event => { event.preventDefault(); errors.push('Отправка формы'); };
+    document.querySelector('.js-transfer-go').onclick = () => errors.push('Нажата кнопка передачи');
+    const description = document.querySelector('.description-items');
+    const mode = location.search.slice(1);
+    if (mode === 'old') description.textContent = 'Среднее время передачи подарка в игру составляет 30 минут.';
+    if (mode === 'fallback' || mode === 'late') description.remove();
+    if (mode === 'late') document.querySelector('.items_container').remove();
+</script>
+<script src="../pw-select-checkboxes.user.js"></script>
+<script>
+    window.addEventListener('load', async () => {
+        if (mode === 'late') document.body.append(form.parentElement);
+        document.body.append(document.createElement('span'));
+        await new Promise(resolve => setTimeout(resolve, 0));
+        const buttons = document.querySelectorAll('.pw-buttons button');
+        if (buttons.length !== 2) errors.push('Кнопок ' + buttons.length + ' вместо 2');
+        else {
+            if (description.isConnected && !description.nextElementSibling.matches('.pw-buttons')) {
+                errors.push('Кнопки должны находиться сразу за описанием');
+            }
+            if (!description.isConnected && !form.parentElement.previousElementSibling?.matches('.pw-buttons')) {
+                errors.push('Без описания кнопки должны находиться перед списком');
+            }
+            document.querySelector('.pw-select-all').click();
+            if (form.querySelectorAll(':checked').length !== 8) errors.push('Выбраны не все предметы');
+            document.querySelector('.pw-select-six').click();
+            if ([...form.elements].some((el, i) => el.checked !== (i < 6))) errors.push('Ошибка выбора первых шести');
+            if (!document.querySelector('.js-item-check').checked) errors.push('Изменена настройка уведомлений');
+            form.elements[5].click();
+            form.elements[5].click();
+            form.elements[6].click();
+            if (!form.elements[6].checked) errors.push('Седьмой предмет заблокирован');
+        }
+        await new Promise(resolve => setTimeout(resolve, 200));
+        document.querySelector('#result').textContent = errors.join('\n') || 'OK';
+    });
+</script>

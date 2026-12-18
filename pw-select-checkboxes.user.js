@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Выделить чекбоксы (Perfect World)
 // @namespace    https://pwonline.ru/
-// @version      4.3
-// @description  Выделение предметов, прокрутка к «Передать», снятие лимита в 6 чекбоксов, сервер «Цефей» и персонаж с max уровнем
+// @version      4.4
+// @description  Выделение предметов, прокрутка к "Передать", снятие лимита в 6 чекбоксов, сервер "Цефей" и персонаж с max уровнем
 // @author       Versteeg
 // @match        https://pwonline.ru/promo_items.php*
 // @updateURL    https://raw.githubusercontent.com/Varnakov/PW_promo_items/main/pw-select-checkboxes.user.js
@@ -244,28 +244,13 @@
         });
 
         const $ = getJQuery();
-        if (!$) return;
+        if (typeof $ !== 'function' || !$.fn?.jquery) return;
 
-        $('.items_container input[type=checkbox]').off('click');
-        $('.item_input_block').off('mouseover');
-    };
-
-    const findTargetElement = () => {
-        const textNodes = document.evaluate(
-            "//text()[contains(., 'Среднее время передачи подарка в игру составляет 30 минут.')]",
-            document,
-            null,
-            XPathResult.UNORDERED_NODE_SNAPSHOT_TYPE,
-            null
-        );
-
-        for (let i = 0; i < textNodes.snapshotLength; i++) {
-            const node = textNodes.snapshotItem(i);
-            if (node.textContent.trim() === 'Среднее время передачи подарка в игру составляет 30 минут.') {
-                return node.parentElement;
-            }
-        }
-        return null;
+        // В старых версиях jQuery вместо off доступен unbind.
+        const detach = typeof $.fn.off === 'function' ? 'off' : 'unbind';
+        if (typeof $.fn[detach] !== 'function') return;
+        $('.items_container input[type=checkbox]')[detach]('click');
+        $('.item_input_block')[detach]('mouseover');
     };
 
     const getItemCheckboxes = () =>
@@ -319,7 +304,8 @@
     const initButtons = () => {
         if (document.querySelector('.pw-buttons')) return;
 
-        const targetElement = findTargetElement();
+        const description = document.querySelector('.description-items');
+        const targetElement = description || document.querySelector('.items_container, .js-transfer-form');
         if (!targetElement) return;
 
         const container = document.createElement('div');
@@ -337,13 +323,13 @@
             selectFirstSixAndScroll
         ));
 
-        targetElement.insertAdjacentElement('afterend', container);
+        targetElement.insertAdjacentElement(description ? 'afterend' : 'beforebegin', container);
     };
 
     const init = () => {
-        disableCheckboxLimit();
         initButtons();
         initMitsarShard();
+        disableCheckboxLimit();
     };
 
     const start = () => {
